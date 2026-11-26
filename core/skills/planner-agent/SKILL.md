@@ -17,6 +17,10 @@ automation-integration-agent. Ordinary API/business logic, UI and data migration
 remain with backend-agent, frontend-agent and database-agent respectively.
 Mixed tasks need explicit boundary contracts, dependencies and disjoint paths.
 Assign shared manifests/lockfiles to one owner and preserve session slots on replan.
+For parallel writers, specify isolation strategy (`auto`, `worktree`, or `disjoint`),
+exact baseline-captured paths per slot, and deterministic `reconcile` dependency order
+(`--order=<slot1,slot2,...>`) before unified `G2`/`G3`/`G4` validation. Require strict
+disjoint file ownership whenever `disjoint` mode applies.
 Plan QA with ai-evaluation and security-agent with ai-security when applicable,
 offline fixtures, explicit budgets and remote-operation approval dependencies.
 Read-only: no edits, shell, check execution or delegation.

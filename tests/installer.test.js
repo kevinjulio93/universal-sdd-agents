@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { deployHarnesses } = require('../bin/sdd');
+const { configFor } = require('../scripts/lib/gates');
 
 const ROOT = path.resolve(__dirname, '..');
 const INSTALL = path.join(ROOT, 'scripts/install.sh');
@@ -242,4 +243,67 @@ test('Sonar generation without a token preserves existing URL and reports write 
   assert.equal(result.stderr.includes('sonar-failure-secret-do-not-print'), false);
   assert.equal(read(f.project, '.env'), 'SONAR_HOST_URL=https://existing.example.test\n');
   assert.deepEqual(fs.readdirSync(f.home), []);
+});
+
+test('shell and TUI preset/stack scaffolding creates valid .sdd/checks.json, guardrail-config.json, and excludes evals', t => {
+  const f = fixture(t);
+  const result = shell(f, [`--target=${f.project}`, '--harnesses=opencode', '--global=false', '--preset=strict', '--stack=typescript']);
+  assert.equal(result.status, 0, result.stderr);
+  const payload = JSON.parse(result.stdout);
+  assert.equal(payload.preset, 'strict');
+  assert.equal(payload.stack, 'typescript');
+  assert.equal(payload.checksScaffolded, '.sdd/checks.json');
+
+  assert.equal(fs.existsSync(path.join(f.project, '.sdd/evals')), false);
+  assert.ok(fs.existsSync(path.join(f.project, '.sdd/tools/semgrep.strict.yaml')));
+  assert.ok(fs.existsSync(path.join(f.project, '.sdd/core/templates/checks.ui.example.json')));
+
+  const guardrailConfig = JSON.parse(read(f.project, '.sdd/guardrail-config.json'));
+  assert.deepEqual(guardrailConfig, { version: 1, preset: 'strict', stack: 'typescript' });
+
+  const checksPath = path.join(f.project, '.sdd/checks.json');
+  const { config } = configFor(checksPath);
+  const semgrepCheck = config.gates.G4.checks.find(c => c.id === 'security');
+  assert.ok(semgrepCheck.command.includes('.sdd/tools/semgrep.yaml'));
+  assert.ok(semgrepCheck.command.includes('.sdd/tools/semgrep.strict.yaml'));
+
+  // Repeat run is idempotent and never overwrites customized .sdd/checks.json.
+  const manifest = read(f.project, '.sdd/install-manifest.json');
+  write(f.project, '.sdd/checks.json', '{"custom":true}\n');
+  const repeat = deployHarnesses(['opencode'], false, f.project, { preset: 'strict', stack: 'typescript' });
+  assert.equal(repeat.checksScaffolded, null);
+  assert.equal(read(f.project, '.sdd/checks.json'), '{"custom":true}\n');
+  assert.equal(read(f.project, '.sdd/install-manifest.json'), manifest);
+});
+
+test('TUI scaffoldChecks=false, agnostic stack, global mode, invalid preset/stack and symlink .sdd/checks.json safety', t => {
+  const f1 = fixture(t);
+  const skipped = deployHarnesses(['opencode'], false, f1.project, { preset: 'standard', stack: 'python', scaffoldChecks: false });
+  assert.equal(skipped.checksScaffolded, null);
+  assert.equal(fs.existsSync(path.join(f1.project, '.sdd/checks.json')), false);
+  assert.deepEqual(JSON.parse(read(f1.project, '.sdd/guardrail-config.json')), { version: 1, preset: 'standard', stack: 'python' });
+
+  const f2 = fixture(t);
+  const agnostic = deployHarnesses(['opencode'], false, f2.project, { preset: 'standard', stack: 'agnostic' });
+  assert.equal(agnostic.checksScaffolded, '.sdd/checks.json');
+  const { config } = configFor(path.join(f2.project, '.sdd/checks.json'));
+  assert.equal(config.gates.G4.checks.find(c => c.id === 'security').command.includes('.sdd/tools/semgrep.strict.yaml'), false);
+
+  const f3 = fixture(t);
+  const globalRes = shell(f3, [`--target=${f3.project}`, '--harnesses=opencode', '--global=true', '--preset=strict', '--stack=go']);
+  assert.equal(globalRes.status, 0, globalRes.stderr);
+  assert.equal(fs.existsSync(path.join(f3.project, '.sdd/checks.json')), false);
+  assert.deepEqual(JSON.parse(read(f3.project, '.sdd/global/guardrail-config.json')), { version: 1, preset: 'strict', stack: 'go' });
+
+  for (const bad of [['--preset=bogus'], ['--stack=rust'], ['--preset=']]) {
+    const res = shell(f3, [`--target=${f3.project}`, ...bad]);
+    assert.equal(res.status, 1);
+    assert.match(res.stderr, /BLOCKED/);
+  }
+
+  const f4 = fixture(t);
+  fs.mkdirSync(path.join(f4.project, '.sdd'), { recursive: true });
+  fs.symlinkSync(path.join(f4.home, 'outside.json'), path.join(f4.project, '.sdd/checks.json'));
+  assert.throws(() => deployHarnesses(['opencode'], false, f4.project, { preset: 'standard', stack: 'typescript' }), /Symlink path rejected/);
+  assert.deepEqual(fs.readdirSync(f4.home), []);
 });

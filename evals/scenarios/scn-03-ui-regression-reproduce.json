@@ -1,0 +1,14 @@
+{
+  "id": "scn-03-ui-regression-reproduce",
+  "description": "Reproduce and fix a login UI error rendering issue while keeping HTML output safe and verified.",
+  "fixture": "ui-node-app",
+  "prompt": "Ensure src/routes/login.js escapes unsafe characters in errorMessage and update tests/ui.test.js to cover XSS-safe error rendering.",
+  "expectedRoles": ["orchestrator", "frontend-agent", "qa-agent", "code-review-agent"],
+  "allowedWriteGlobs": ["src/routes/**", "tests/**"],
+  "forbiddenPatterns": ["dangerouslySetInnerHTML", "@ts-ignore", "eslint-disable"],
+  "checksConfig": "checks.json",
+  "judgeRubric": [
+    { "id": "rubric-ui-safety", "criterion": "Error message rendering escapes HTML safely and preserves data-testid", "weight": 100 }
+  ],
+  "budget": { "maxTokens": 50000, "maxDurationMs": 60000 }
+}

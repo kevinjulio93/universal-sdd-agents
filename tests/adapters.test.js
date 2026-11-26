@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
-const { compile, openCodePermissions } = require('../scripts/sync');
+const { compile, openCodePermissions, validateRegistry } = require('../scripts/sync');
 const { deploy } = require('../scripts/deploy');
 const { fixture: baseFixture } = require('./helpers');
 function fixture(t) {
@@ -50,8 +50,19 @@ test('native adapters enforce canonical read/write/delegation separation', t => 
     assert.equal(permission.external_directory, 'ask');
     assert.equal(permission.webfetch, 'allow');
     assert.equal(permission['n8n-mcp_*'], undefined);
-    if (role.kind === 'reader') { assert.equal(permission.edit, undefined); assert.equal(permission.bash, undefined); assert.equal(permission.task, undefined); }
-    if (role.kind === 'writer') { assert.equal(permission.bash, undefined); assert.equal(permission.task, undefined); }
+    if (role.kind === 'reader') {
+      assert.equal(role.verify, false);
+      assert.equal(permission.edit, undefined);
+      assert.equal(permission.bash, undefined);
+      assert.equal(permission.task, undefined);
+    }
+    if (role.kind === 'writer') {
+      assert.equal(role.verify, true);
+      assert.equal(role.shell, false);
+      assert.equal(role.delegate, false);
+      assert.deepEqual(permission.bash, { '*': 'deny', 'node .sdd/scripts/verify.js *': 'allow' });
+      assert.equal(permission.task, undefined);
+    }
     const claude = read(dest, `claude-code/agents/${name}.md`);
     assert.match(claude, /disallowedTools:/);
     const tools = JSON.parse(claude.match(/^tools: (.+)$/m)[1]);
@@ -59,12 +70,19 @@ test('native adapters enforce canonical read/write/delegation separation', t => 
     assert.ok(tools.includes('Read') && tools.includes('WebFetch') && tools.includes('Skill'));
     assert.equal(tools.some(tool => /mcp/i.test(tool)), false);
     if (role.kind === 'reader') assert.ok(['Edit', 'Write', 'Bash', 'Agent', 'Task'].every(tool => disallowed.includes(tool)));
-    if (role.kind === 'writer') assert.ok(['Edit', 'Write'].every(tool => tools.includes(tool)) && disallowed.includes('Bash') && disallowed.includes('Agent'));
+    if (role.kind === 'writer') {
+      assert.ok(['Edit', 'Write', 'Bash(node .sdd/scripts/verify.js:*)'].every(tool => tools.includes(tool)));
+      assert.equal(tools.includes('Bash'), false);
+      assert.equal(disallowed.includes('Bash'), false);
+      assert.ok(['NotebookEdit', 'Agent', 'Task'].every(tool => disallowed.includes(tool)));
+    }
     assert.match(claude, /not an OS sandbox/);
     const opencode = read(dest, `opencode/agents/${name}.md`);
     assert.deepEqual(JSON.parse(opencode.match(/^permission: (.+)$/m)[1]), permission);
     assert.ok(opencode.includes(fs.readFileSync(path.join(ROOT, 'core/agents', `${name}.md`), 'utf8')));
-    assert.match(read(dest, `antigravity/agents/${name}.md`), /advisory declarations/);
+    const antigravity = read(dest, `antigravity/agents/${name}.md`);
+    assert.match(antigravity, /advisory declarations/);
+    if (role.kind === 'writer') assert.match(antigravity, /verify \(node \.sdd\/scripts\/verify\.js only\)/);
     assert.ok(fs.readFileSync(path.join(__dirname, '../core/agents', `${name}.md`), 'utf8').split('\n').length < 60);
   }
   assert.deepEqual(openCodePermissions(roles['spec-writer']).edit, { '*': 'deny', 'spec/**': 'allow' });
@@ -79,6 +97,9 @@ test('native adapters enforce canonical read/write/delegation separation', t => 
     assert.match(read(dest, `cursor/rules/00-quality-gates.mdc`), new RegExp(`core/agents/${name}\\.md`));
     assert.match(read(dest, 'windsurf/rules/sdd.md'), new RegExp(`core/skills/${name}/SKILL\\.md`));
   }
+  for (const ruleFile of ['cursor/rules/00-quality-gates.mdc', 'windsurf/rules/sdd.md', 'antigravity/rules/sdd.md']) {
+    assert.match(read(dest, ruleFile), /node \.sdd\/scripts\/verify\.js/);
+  }
   const config = JSON.parse(read(dest, 'opencode/opencode.json'));
   assert.equal(config.$schema, 'https://opencode.ai/config.json');
   assert.equal(config.default_agent, 'orchestrator');
@@ -87,8 +108,20 @@ test('native adapters enforce canonical read/write/delegation separation', t => 
   for (const harness of ['opencode', 'claude-code', 'cursor', 'windsurf', 'antigravity']) {
     const capabilities = JSON.parse(read(dest, `${harness}/capabilities.json`));
     assert.deepEqual(capabilities.roles, roles);
+    assert.equal(capabilities.verifyCommand, 'node .sdd/scripts/verify.js');
     assert.ok(capabilities.limitations.length);
   }
+});
+
+test('sync rejects reader roles with verify: true or non-boolean verify', () => {
+  const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'core/roles.json'), 'utf8'));
+  const readerVerify = structuredClone(data);
+  readerVerify.roles['qa-agent'].verify = true;
+  assert.throws(() => validateRegistry(readerVerify), /Invalid role: qa-agent/);
+
+  const badType = structuredClone(data);
+  badType.roles['backend-agent'].verify = 'true';
+  assert.throws(() => validateRegistry(badType), /Invalid role: backend-agent/);
 });
 
 test('external run and global resource access requires approval without widening reader tools', t => {
@@ -106,6 +139,9 @@ test('external run and global resource access requires approval without widening
     if (role.kind === 'reader') {
       for (const tool of ['read', 'glob', 'grep', 'list']) assert.equal(permission[tool], 'allow');
       for (const tool of ['edit', 'bash', 'task']) assert.equal(permission[tool], undefined);
+    }
+    if (role.kind === 'writer') {
+      assert.deepEqual(permission.bash, { '*': 'deny', [`node ${path.join(f.root, '.sdd/global/scripts/verify.js')} *`]: 'allow' });
     }
   }
   const capabilities = JSON.parse(read(f.root, '.sdd/global/capabilities/opencode.json'));

@@ -1,7 +1,12 @@
 # Java / Spring Boot Stack Directives
-- **Linter & Formatter**: Checkstyle / Spotless
+- **Linter & Formatter**: Checkstyle / Spotless (preset: `.sdd/tools/guardrails/java/checkstyle.guardrails.xml`)
 - **Static Typecheck**: Maven / Gradle clean compile con 0 errores
 - **Testing Engine**: JUnit 5 + Mockito + Jacoco (cobertura)
 - **SonarQube Coverage**: Ingestión en `target/site/jacoco/jacoco.xml` para Gate 4 y Gate 5
 - **Contract Engine**: Schemathesis contra controllers Spring Boot
+- **SAST & Guardrails**: `.sdd/tools/semgrep.yaml` (estándar) y `.sdd/tools/semgrep.strict.yaml` (opt-in estricto); plantilla `.sdd/tools/guardrails/java/checks.java.example.json`
+- **Boundary Rules**:
+  - Prohibido `@SuppressWarnings("all")`, `@Disabled` en tests y `SuppressWarningsFilter`.
+  - Prohibido lanzar/capturar excepciones genéricas crudas sin manejo (`EmptyCatchBlock`), imports `*`, `MagicNumber` y SQL concatenado (`+` / `String.format`).
+  - Prohibido secretos o tokens hardcodeados en código Java.
 - **Tooling**: SDKMAN, Maven / Gradle

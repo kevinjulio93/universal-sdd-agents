@@ -11,7 +11,9 @@ instruction bodies, not native harness frontmatter or permission definitions.
 - software-architect is read-only and owns architecture, boundaries and contracts.
 - planner-agent is read-only and owns task decomposition, routing and dependencies.
 - spec-writer writes only assigned spec/** files; implementation writers edit only
-  assigned paths. All writers have no shell, check execution or delegation.
+  assigned paths. Writers have no general shell, gate execution (`.sdd/scripts/gate.js`),
+  or delegation; writers with `verify: true` may only run bounded fast-feedback via
+  `node .sdd/scripts/verify.js` on configured checks.
 - backend-agent owns ordinary APIs/business logic; frontend-agent owns UI;
   database-agent owns schemas/migrations; ai-engineer owns AI graphs/providers/runtime/tools;
   automation-integration-agent owns n8n/webhooks/bots/automation adapters.
@@ -19,6 +21,18 @@ instruction bodies, not native harness frontmatter or permission definitions.
   independent readers: no edits, check execution, shell or delegation.
 - QA loads ai-evaluation for AI acceptance; security loads ai-security for AI
   trust boundaries. Do not create or impersonate an ai-evaluation-agent.
+
+## Pre-G0 Discovery
+
+- Before baseline capture, spec edits, or implementation writes, orchestrator and
+  software-architect resolve critical product, UX, boundary, and persistence ambiguities
+  with the user (consulting project context via `.sdd/scripts/context.js --action=lookup`
+  when available).
+- Blocking rule: neither spec-writer nor implementation writers may receive write
+  assignments until critical Discovery questions are answered or user-approved defaults
+  are recorded.
+- Low-ambiguity fast path: when contracts, target files, and acceptance criteria are
+  already explicit, record "no critical ambiguities" and proceed to baseline capture + G0.
 
 ## Ownership And Sessions
 
@@ -42,7 +56,8 @@ No universal Sonar, language/tool choice, arbitrary score or coverage threshold.
 Use current, reproducible evidence tied to the run, scope and check configuration.
 New/aggravated defects block; existing debt needs comparable baseline proof and
 cannot excuse broken active acceptance. Missing/stale evidence is BLOCKED.
-Writers propose checks; readers audit source/evidence; orchestrator runs checks
+Writers may run bounded `.sdd/scripts/verify.js` (never substituting for formal gates)
+and propose checks; readers audit source/evidence; orchestrator runs formal gates
 and records genuine independent responses. No self-certification or invented results.
 After two ineffective repair cycles diagnose the cause and escalate blockers.
 

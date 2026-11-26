@@ -5,6 +5,15 @@ For AI/model/retrieval changes and automation integrations, use
 automation-integration-agent implement assigned files; QA loads ai-evaluation and
 security loads ai-security for independent review. Skills do not add reviewer roles.
 
+0. Pre-G0 Discovery: Before baseline capture or any scoped write, orchestrator checks
+   project context (`feature-map.json` / `memory.json`) via
+   `.sdd/scripts/context.js --action=lookup` when present and asks software-architect
+   to surface critical ambiguities (edge cases, UX states, input/output contracts,
+   persistence, or trust boundaries). Clarify them interactively with the user
+   (preferring structured multiple-choice questions with a recommended option). No
+   spec-writer or writer delegation is allowed until critical ambiguities are resolved.
+   Low-ambiguity fast path: when contracts, paths, and acceptance are already explicit,
+   record "no critical ambiguities" and proceed directly to step 1.
 1. Orchestrator delimits the objective. Software-architect resolves actual decision
    points; planner-agent proposes preliminary scope/checks without authorizing code.
    Capture before-copies including spec, configuration inputs and anticipated files,
@@ -16,15 +25,33 @@ security loads ai-security for independent review. Skills do not add reviewer ro
    writes or waive acceptance. Config changes invalidate old diagnostic comparison;
    a newly selected failing check needs baseline reproduction before debt attribution.
 4. Writers implement ready tasks. Coordinator extends baseline BEFORE newly scoped
-   files are edited. Owner sessions are reused; references do not grant write access.
-5. Coordinator runs G1–G4 for the delta. G0 must also be current at release. Gate
-   commands may inspect entire dependent projects, but existing verified diagnostics
-   do not block the delta. Changed acceptance and new failures always matter.
+   files are edited. For parallel writers, coordinator prepares hybrid isolation via
+   `.sdd/scripts/workspace.js --action=create` (`--isolation=auto` resolves to detached
+   ephemeral `git worktree` when Git `HEAD` exists, or `disjoint` when Git is absent,
+   enforcing `--action=check-disjoint`). Record any `worktree` path in `sessions.json`
+   and include it in the writer handoff. Owner sessions are reused; references do not
+   grant write access. During implementation, writers with `verify: true` may run
+   bounded fast-feedback via `node .sdd/scripts/verify.js` (passing `--worktree=...`
+   in `worktree` mode) on configured checks. On advisory harnesses (Cursor, Windsurf,
+   Antigravity) or when subagent Bash is unavailable/denied, writers return changes +
+   proposed check IDs and orchestrator runs `node .sdd/scripts/verify.js` in a
+   fast-loop fallback (up to 3 retries max) before escalating or proceeding to full
+   gates. Passing `verify.js` NEVER substitutes for `.sdd/scripts/gate.js --phase=after`
+   or independent reviews.
+5. Before unified `G2`–`G4` and independent review in `worktree` mode, coordinator runs
+   `.sdd/scripts/workspace.js --action=verify-scope` and `--action=reconcile --order=...`
+   in planner dependency order (no commits or branch switches; any `CONFLICT` or scope
+   violation stops reconciliation and escalates to owning slots). Coordinator then runs
+   `G1`–`G4` for the delta on the reconciled root. G0 must also be current at release.
+   Gate commands may inspect entire dependent projects, but existing verified
+   diagnostics do not block the delta. Changed acceptance and new failures always matter.
 6. Code-review-agent independently challenges source, tests and evidence. QA,
    security and gate evaluator inspect the relevant acceptance/evidence. Repairs
    resume original owners; two ineffective cycles trigger root-cause diagnosis.
 7. G5 aggregates current G0–G4 evidence and independent review artifacts. Final
    response distinguishes passed checks, unchanged debt and unresolved evidence.
+   Run `.sdd/scripts/workspace.js --action=cleanup` after G5 (or on run abort) to
+   remove temporary SDD worktrees under `<run>/worktrees/`.
 
 ## Session registry
 

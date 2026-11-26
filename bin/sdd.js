@@ -734,8 +734,12 @@ async function configureSonarProperties(targetProjectDir, selectedStack, sonarCo
 // -----------------------------------------------------------------------------
 // SUB-ROUTINE: Despliegue de Agentes y Adaptadores
 // -----------------------------------------------------------------------------
-function deployHarnesses(selectedHarnesses, isGlobal, targetDir) {
-  return deploy({ target: targetDir, harnesses: selectedHarnesses, global: isGlobal });
+function deployHarnesses(selectedHarnesses, isGlobal, targetDir, options = {}) {
+  const deployOptions = { target: targetDir, harnesses: selectedHarnesses, global: isGlobal };
+  if (options.preset !== undefined) deployOptions.preset = options.preset;
+  if (options.stack !== undefined) deployOptions.stack = options.stack;
+  if (options.scaffoldChecks !== undefined) deployOptions.scaffoldChecks = options.scaffoldChecks;
+  return deploy(deployOptions);
 }
 
 // -----------------------------------------------------------------------------
@@ -863,6 +867,32 @@ async function main() {
   };
   const selectedStack = STACK_MAP[stack];
 
+  // Paso 4.5: Perfil de Guardrails y Plantilla Inicial de Checks
+  const preset = checkCancel(await select({
+    message: 'Selecciona el perfil de Guardrails (SAST y reglas de arquitectura):',
+    options: [
+      {
+        value: 'standard',
+        label: '🛡️ Standard (Recomendado)',
+        hint: 'tools/semgrep.yaml (14 reglas bloqueantes) + presets del stack'
+      },
+      {
+        value: 'strict',
+        label: '🔒 Strict (Opt-in estricto)',
+        hint: 'tools/semgrep.yaml + tools/semgrep.strict.yaml + reglas estrictas de compilador/linter'
+      }
+    ]
+  }));
+
+  const checksFile = path.join(targetDir, '.sdd/checks.json');
+  let scaffoldChecks = false;
+  if (!isGlobal && !fs.existsSync(checksFile)) {
+    scaffoldChecks = checkCancel(await confirm({
+      message: `¿Generar plantilla inicial .sdd/checks.json para '${selectedStack.name}' (apps UI: ver también core/templates/checks.ui.example.json)?`,
+      initialValue: true
+    }));
+  }
+
   // Paso 5: Configuración e Instalación de SonarQube
   let sonarConfig = null;
   if (action === 'full') {
@@ -886,7 +916,11 @@ async function main() {
 
   let deployment;
   try {
-    deployment = deployHarnesses(harnesses, isGlobal, targetDir);
+    deployment = deployHarnesses(harnesses, isGlobal, targetDir, {
+      preset,
+      stack: selectedStack.id,
+      scaffoldChecks
+    });
 
     s.stop(pc.green('¡Despliegue y compilación finalizados con éxito!'));
   } catch (err) {
@@ -904,11 +938,14 @@ async function main() {
     `${pc.bold('Harnesses:')}   ${deployment.harnesses.join(', ')}`,
     `${pc.bold('Roles:')}       ${Object.keys(roles).length} (core/roles.json)`,
     `${pc.bold('Stack:')}       ${selectedStack.name}`,
+    `${pc.bold('Guardrails:')}  ${preset}`,
+    ...(deployment.checksScaffolded ? [`${pc.bold('Checks:')}      ${path.join(deployment.target, deployment.checksScaffolded)}`] : []),
     ...(selectedStack.file ? [`Referencia bajo demanda: ${path.join(resourceDir, 'core/stacks', selectedStack.file)}`] : []),
     `${pc.bold('SonarQube:')}   ${sonarConfig?.enabled ? (sonarConfig.hostUrl + ' (Project: ' + sonarConfig.projectKey + ')') : 'No configurado en este despliegue'}`,
     '',
     'Checks: configura comandos, aplicabilidad y aceptación reales para cada proyecto.',
     `Plantilla de referencia: ${path.join(resourceDir, 'core/templates/checks.example.json')}`,
+    `Plantilla UI (Playwright): ${path.join(resourceDir, 'core/templates/checks.ui.example.json')}`,
     `Uso de baseline, checks y gates: ${path.join(resourceDir, 'core/references/tooling.md')}`,
     'Este despliegue no ejecuta gates ni produce evidencia de aprobación.',
     '',

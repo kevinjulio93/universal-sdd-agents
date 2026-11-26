@@ -1,7 +1,7 @@
 ---
 description: "Implements assigned n8n workflows, webhooks, bots and external automation integrations against approved contracts."
 mode: "subagent"
-permission: {"*":"deny","read":"allow","glob":"allow","grep":"allow","list":"allow","skill":"allow","webfetch":"allow","external_directory":"ask","edit":"allow"}
+permission: {"*":"deny","read":"allow","glob":"allow","grep":"allow","list":"allow","skill":"allow","webfetch":"allow","external_directory":"ask","edit":"allow","bash":{"*":"deny","node .sdd/scripts/verify.js *":"allow"}}
 ---
 
 # Automation integration agent

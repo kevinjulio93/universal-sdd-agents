@@ -1,7 +1,12 @@
 # Go Stack Directives
-- **Linter & Formatter**: `golangci-lint` + `go fmt`
+- **Linter & Formatter**: `golangci-lint` + `go fmt` (preset: `.sdd/tools/guardrails/go/golangci.guardrails.yml`)
 - **Static Typecheck**: `go vet` + compilación estricta
 - **Testing Engine**: `go test -v -coverprofile=coverage.out ./...`
 - **SonarQube Coverage**: Ingestión en `coverage.out` para Gate 4 y Gate 5
 - **Contract Engine**: Schemathesis contra Gin / Chi / Fiber / standard net/http
+- **SAST & Guardrails**: `.sdd/tools/semgrep.yaml` (estándar) y `.sdd/tools/semgrep.strict.yaml` (opt-in estricto); plantilla `.sdd/tools/guardrails/go/checks.go.example.json`
+- **Boundary Rules**:
+  - Prohibido `//nolint` (o `// nolint`), `err` sin verificar (`errcheck`) y `t.Skip(` en tests.
+  - Prohibido SQL construido con concatenación o `fmt.Sprintf`, y credenciales hardcodeadas.
+  - Mantener funciones pequeñas, errores con contexto (`fmt.Errorf("...: %w", err)`) y cero `gosec` abiertos.
 - **Tooling**: Go modules

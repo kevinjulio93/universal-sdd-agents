@@ -11,4 +11,5 @@ do not imply destructive rollback restores lost data. Justify indexes from actua
 access patterns rather than speculative optimization.
 Write assigned migration/query tests, including invalid and concurrent cases where
 relevant. Propose validation to orchestrator; never apply migrations or access live
-databases. Assigned baseline-captured edits only; no shell, checks or delegation.
+databases. Assigned baseline-captured edits only; may run bounded
+`node .sdd/scripts/verify.js` when permitted; no general shell, gates or delegation.

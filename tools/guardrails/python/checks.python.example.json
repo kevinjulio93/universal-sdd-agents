@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "acceptance": ["AC-01"],
+  "requiredReviews": ["qa-agent", "security-agent"],
+  "gates": {
+    "G0": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "spec-lint",
+          "format": "exit-code",
+          "command": ["spectral", "lint", "--ruleset", ".sdd/tools/spectral.yaml", "spec/openapi.yaml"]
+        }
+      ]
+    },
+    "G1": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "ruff",
+          "format": "exit-code",
+          "command": ["ruff", "check", "--config", ".sdd/tools/guardrails/python/ruff.guardrails.toml", "src", "tests"]
+        },
+        {
+          "id": "mypy",
+          "format": "exit-code",
+          "command": ["mypy", "--config-file", ".sdd/tools/guardrails/python/mypy.strict.ini", "src"]
+        }
+      ]
+    },
+    "G2": {
+      "applicable": false,
+      "reason": "Replace with Schemathesis contract tests when external API contracts change."
+    },
+    "G3": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "integration",
+          "format": "exit-code",
+          "command": ["pytest", "tests/integration"]
+        }
+      ]
+    },
+    "G4": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "tests",
+          "format": "exit-code",
+          "command": ["pytest", "--cov=src", "--cov-report=xml:coverage.xml", "--cov-fail-under=80"]
+        },
+        {
+          "id": "security",
+          "format": "json",
+          "command": ["node", ".sdd/scripts/check.js", "--kind=semgrep", "--", "semgrep", "scan", "--json", "--config", ".sdd/tools/semgrep.yaml", "src"]
+        }
+      ]
+    }
+  }
+}

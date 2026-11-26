@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "updatedAt": "2026-01-01T00:00:00.000Z",
+  "features": {
+    "auth-login": {
+      "summary": "User authentication via email and password with session cookie issuance.",
+      "owners": ["backend-agent", "frontend-agent"],
+      "files": [
+        "src/auth/login.ts",
+        "src/ui/login-page.tsx"
+      ],
+      "contracts": [
+        "POST /api/auth/login"
+      ],
+      "lastRunId": null,
+      "entrypoints": [
+        "src/auth/login.ts"
+      ],
+      "uiRoutes": [
+        {
+          "path": "/login",
+          "authRequired": false,
+          "expectedStatus": 200,
+          "readySelector": "[data-testid=\"login-form\"]"
+        }
+      ],
+      "uiFlows": [
+        {
+          "id": "login-happy-path",
+          "route": "/login",
+          "steps": [
+            {
+              "action": "fill",
+              "selector": "input[name=\"email\"]",
+              "value": "user@example.com"
+            },
+            {
+              "action": "fill",
+              "selector": "input[name=\"password\"]",
+              "value": "example-password"
+            },
+            {
+              "action": "click",
+              "selector": "button[type=\"submit\"]"
+            }
+          ],
+          "assertions": [
+            {
+              "type": "url",
+              "value": "/dashboard"
+            }
+          ]
+        }
+      ],
+      "dependencies": [],
+      "checks": ["typecheck", "auth-e2e"],
+      "status": "active",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  }
+}

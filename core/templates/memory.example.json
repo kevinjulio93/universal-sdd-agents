@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "updatedAt": "2026-01-01T00:00:00.000Z",
+  "decisions": [
+    {
+      "id": "DEC-001",
+      "date": "2026-01-01T00:00:00.000Z",
+      "feature": "auth-login",
+      "decision": "Use HTTP-only session cookies instead of storing tokens in localStorage.",
+      "rationale": "Prevents client-side XSS scripts from reading session credentials.",
+      "runId": null
+    }
+  ],
+  "conventions": [
+    {
+      "id": "CONV-001",
+      "scope": "src/auth",
+      "rule": "All auth handlers must validate payloads against explicit schemas before database queries.",
+      "source": "spec/01-auth.md"
+    }
+  ],
+  "knownPitfalls": [
+    {
+      "id": "PIT-001",
+      "area": "auth-login",
+      "symptom": "Login form submits twice when pressing Enter inside password input.",
+      "mitigation": "Disable submit button while login request is in flight.",
+      "lastSeenRunId": null,
+      "occurrences": 1
+    }
+  ],
+  "runs": [
+    {
+      "runId": "00000000-0000-4000-8000-000000000001",
+      "finishedAt": "2026-01-01T00:00:00.000Z",
+      "decision": "RELEASE_APPROVED",
+      "features": ["auth-login"],
+      "repairCycles": 0
+    }
+  ]
+}

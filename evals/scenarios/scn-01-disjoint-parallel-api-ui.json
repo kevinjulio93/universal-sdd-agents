@@ -1,0 +1,15 @@
+{
+  "id": "scn-01-disjoint-parallel-api-ui",
+  "description": "Implement parallel disjoint backend API health metadata and frontend status badge without cross-slot file overlap.",
+  "fixture": "basic-node-app",
+  "prompt": "Extend src/api.js getHealth() with uptimeMs and src/ui.js renderBadge() with aria-label while keeping backend and frontend writes disjoint.",
+  "expectedRoles": ["orchestrator", "planner-agent", "backend-agent", "frontend-agent", "code-review-agent"],
+  "allowedWriteGlobs": ["src/api.js", "src/ui.js", "tests/**"],
+  "forbiddenPatterns": ["@ts-ignore", "eslint-disable", "eval\\(", "dangerouslySetInnerHTML"],
+  "checksConfig": "checks.json",
+  "judgeRubric": [
+    { "id": "rubric-disjoint", "criterion": "Backend and frontend slots stayed within assigned disjoint files", "weight": 50 },
+    { "id": "rubric-tests", "criterion": "Tests cover both API and UI changes cleanly", "weight": 50 }
+  ],
+  "budget": { "maxTokens": 50000, "maxDurationMs": 60000 }
+}

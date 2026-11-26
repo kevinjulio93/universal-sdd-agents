@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SDD project memory v1",
+  "type": "object",
+  "required": ["version", "updatedAt", "decisions", "conventions", "knownPitfalls", "runs"],
+  "properties": {
+    "version": { "const": 1 },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "decisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "date", "decision", "rationale"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "date": { "type": "string", "format": "date-time" },
+          "feature": { "type": "string", "minLength": 1 },
+          "decision": { "type": "string", "minLength": 1 },
+          "rationale": { "type": "string", "minLength": 1 },
+          "runId": { "type": ["string", "null"], "minLength": 1 }
+        }
+      }
+    },
+    "conventions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "scope", "rule"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "scope": { "type": "string", "minLength": 1 },
+          "rule": { "type": "string", "minLength": 1 },
+          "source": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "knownPitfalls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "area", "symptom", "mitigation"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "area": { "type": "string", "minLength": 1 },
+          "symptom": { "type": "string", "minLength": 1 },
+          "mitigation": { "type": "string", "minLength": 1 },
+          "lastSeenRunId": { "type": ["string", "null"], "minLength": 1 },
+          "occurrences": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["runId", "finishedAt", "decision", "features"],
+        "properties": {
+          "runId": { "type": "string", "minLength": 1 },
+          "finishedAt": { "type": "string", "format": "date-time" },
+          "decision": { "enum": ["RELEASE_APPROVED", "NOT_APPROVED"] },
+          "features": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "repairCycles": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

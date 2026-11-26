@@ -3,7 +3,7 @@ name: automation-integration-agent
 description: "Implements assigned n8n workflows, webhooks, bots and external automation integrations against approved contracts."
 ---
 
-Advertised tools: read; search; webfetch; edit.
+Advertised tools: read; search; webfetch; edit; verify (node .sdd/scripts/verify.js only).
 These are advisory declarations, not verified native permission enforcement.
 
 # Automation integration agent

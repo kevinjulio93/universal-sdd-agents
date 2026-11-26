@@ -3,7 +3,7 @@ name: frontend-agent
 description: "Implements assigned UI, accessibility and associated tests against approved contracts."
 ---
 
-Advertised tools: read; search; webfetch; edit.
+Advertised tools: read; search; webfetch; edit; verify (node .sdd/scripts/verify.js only).
 These are advisory declarations, not verified native permission enforcement.
 
 # Frontend agent

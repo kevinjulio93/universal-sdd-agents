@@ -175,12 +175,70 @@ function recordReview({ directory, role, harness, parent, slot = 'default', sess
   writeJson(path.join(run.directory, 'evidence', `review.${role}.json`), review);
   return review;
 }
+function writeTextAtomic(file, text) {
+  const temp = `${file}.${crypto.randomUUID()}.tmp`;
+  fs.writeFileSync(temp, text, { mode: 0o600, flag: 'wx' });
+  fs.renameSync(temp, file);
+}
+function formatG5Summary(run, result, gateReports, reviewReports, requiredReviews, timestamp) {
+  const lines = [
+    '# G5 Release Summary',
+    '',
+    `- Run ID: \`${result.runId}\``,
+    `- Decision: **${result.decision}**`,
+    `- Status: \`${result.status}\``,
+    `- Timestamp: ${timestamp}`,
+    `- Scope Digest: \`${result.scope.digest}\``,
+    '',
+    '## Gates (G0-G4)',
+    '',
+    '| Gate | Status | Findings | Debt | Evidence |',
+    '| --- | --- | --- | --- | --- |'
+  ];
+  for (const gate of GATES) {
+    const check = result.checks.find(c => c.id === gate);
+    const rep = gateReports.get(gate);
+    const status = check?.status ?? rep?.status ?? 'MISSING';
+    const findings = rep?.findings?.length ?? 0;
+    const debt = rep?.debt?.length ?? 0;
+    const evidence = check ? `evidence/${gate}.after.json` : '-';
+    lines.push(`| ${gate} | ${status} | ${findings} | ${debt} | ${evidence} |`);
+  }
+  lines.push('', '## Independent Reviews', '', '| Role | Verdict | Session ID | Acceptance Covered |', '| --- | --- | --- | --- |');
+  for (const role of requiredReviews) {
+    const rev = reviewReports.get(role);
+    const verdict = rev?.verdict ?? 'MISSING';
+    const sessionId = rev?.sessionId ?? '-';
+    const acceptance = Array.isArray(rev?.acceptance) && rev.acceptance.length ? rev.acceptance.join(', ') : '-';
+    lines.push(`| ${role} | ${verdict} | ${sessionId} | ${acceptance} |`);
+  }
+  const g4 = gateReports.get('G4');
+  const covChecks = (g4?.checks ?? []).filter(c => c.metrics && typeof c.metrics === 'object');
+  if (covChecks.length) {
+    lines.push('', '## Coverage Metrics (G4)', '');
+    for (const c of covChecks) {
+      const lineCov = c.metrics.lineCoverage === null || c.metrics.lineCoverage === undefined ? 'n/a' : `${c.metrics.lineCoverage.toFixed(1)}%`;
+      const branchCov = c.metrics.branchCoverage === null || c.metrics.branchCoverage === undefined ? 'n/a' : `${c.metrics.branchCoverage.toFixed(1)}%`;
+      lines.push(`- ${c.id}: line=${lineCov}, branch=${branchCov}`);
+    }
+  }
+  if (result.gaps.length) {
+    lines.push('', '## Gaps / Blockers', '');
+    for (const gap of result.gaps.slice(0, 12)) {
+      lines.push(`- ${gap.check ?? 'general'}: ${String(gap.message).replace(/\r?\n/g, ' ')}`);
+    }
+    if (result.gaps.length > 12) lines.push(`- ... and ${result.gaps.length - 12} more`);
+  }
+  return lines.slice(0, 78).join('\n') + '\n';
+}
 function release({ directory, configPath }) {
   const run = loadRun(directory), { config, digest } = configFor(configPath);
   const result = baseResult(run, 'G5', 'after', digest);
+  const gateReports = new Map();
   for (const gate of GATES) {
     try {
       const file = path.join(run.directory, 'evidence', `${gate}.after.json`), report = readJson(file);
+      gateReports.set(gate, report);
       if (report.version !== 1 || report.runId !== result.runId || report.gate !== gate || report.phase !== 'after' || report.configDigest !== digest ||
           report.scope.digest !== result.scope.digest || report.scope.baselineDigest !== result.scope.baselineDigest || !STATES.includes(report.status)) throw new Error('Missing/stale/wrong-scope gate evidence');
       if (!['PASS', 'NOT_APPLICABLE'].includes(report.status)) throw new Error(`Gate is ${report.status}`);
@@ -193,9 +251,11 @@ function release({ directory, configPath }) {
     } catch (error) { result.gaps.push({ check: gate, message: error.message }); }
   }
   const requiredReviews = [...new Set(['code-review-agent', 'quality-gate-evaluator', ...(config.requiredReviews ?? [])])];
+  const reviewReports = new Map();
   for (const role of requiredReviews) {
     try {
       const review = readJson(path.join(run.directory, 'evidence', `review.${role}.json`));
+      reviewReports.set(role, review);
       if (review.role !== role || review.runId !== result.runId || review.scope.digest !== result.scope.digest || review.scope.baselineDigest !== result.scope.baselineDigest || review.verdict !== 'APPROVED' || review.findings.length) throw new Error('Independent approval missing/stale');
       if (!review.evidence.length || !review.acceptance.length) throw new Error('Empty review evidence');
       if (['code-review-agent', 'quality-gate-evaluator'].includes(role) && config.acceptance.some(id => !review.acceptance.includes(id))) throw new Error('Active acceptance not covered by independent review');
@@ -208,6 +268,9 @@ function release({ directory, configPath }) {
   }
   result.status = result.gaps.length ? 'BLOCKED' : 'PASS';
   result.decision = result.status === 'PASS' ? 'RELEASE_APPROVED' : 'NOT_APPROVED';
+  const summaryPath = path.join(run.directory, 'evidence', 'G5.summary.md');
+  writeTextAtomic(summaryPath, formatG5Summary(run, result, gateReports, reviewReports, requiredReviews, new Date().toISOString()));
+  result.summaryMarkdown = summaryPath;
   return save(run, result);
 }
 module.exports = { executeGate, release, recordReview, classify, coverageMetrics, configFor };

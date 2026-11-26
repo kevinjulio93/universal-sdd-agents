@@ -121,3 +121,65 @@ test('G5 rejects changed command logs even if gate summaries and review inputs a
   fs.writeFileSync(gate.checks[0].evidence, '{}');
   assert.ok(release(input).gaps.some(g => g.check === 'G1' && /command log/.test(g.message)));
 });
+test('release() generates concise G5.summary.md on both BLOCKED and PASS while keeping G5.after.json schema v1 intact', t => {
+  const f = setup(t, 'exit-code');
+  const input = { directory: f.run.directory, configPath: f.configPath };
+  const blocked = release(input);
+  assert.equal(blocked.decision, 'NOT_APPROVED');
+  const summaryPath = path.join(f.run.directory, 'evidence/G5.summary.md');
+  assert.equal(blocked.summaryMarkdown, summaryPath);
+  assert.ok(fs.existsSync(summaryPath));
+  const blockedMd = fs.readFileSync(summaryPath, 'utf8');
+  assert.ok(blockedMd.includes(f.run.runId));
+  assert.ok(blockedMd.includes('NOT_APPROVED'));
+  assert.ok(blockedMd.split('\n').length < 80);
+
+  for (const gate of ['G0', 'G1', 'G2', 'G3', 'G4']) executeGate({ ...input, gate, runner: () => ({ status: 0 }) });
+  const review = { directory: f.run.directory, harness: 'opencode', parent: 'p', verdict: 'APPROVED', reason: 'All gates verified',
+    findings: [], acceptance: ['AC-01'], evidence: ['G0', 'G1', 'G2', 'G3', 'G4'].map(g => `evidence/${g}.after.json`) };
+  for (const role of ['code-review-agent', 'quality-gate-evaluator']) {
+    session({ directory: f.run.directory, harness: 'opencode', parent: 'p', role, id: role });
+    recordReview({ ...review, role, sessionId: role });
+  }
+  const passed = release(input);
+  assert.equal(passed.decision, 'RELEASE_APPROVED');
+  const passedMd = fs.readFileSync(summaryPath, 'utf8');
+  assert.ok(passedMd.includes('RELEASE_APPROVED'));
+  for (const gate of ['G0', 'G1', 'G2', 'G3', 'G4']) assert.ok(passedMd.includes(`| ${gate} |`));
+  assert.ok(passedMd.includes('| code-review-agent | APPROVED |'));
+  assert.ok(passedMd.split('\n').length < 80);
+
+  const saved = JSON.parse(fs.readFileSync(path.join(f.run.directory, 'evidence/G5.after.json'), 'utf8'));
+  assert.equal(saved.version, 1);
+  assert.equal(saved.gate, 'G5');
+  assert.equal(saved.decision, 'RELEASE_APPROVED');
+
+  // Even with many required reviews + gaps + G4 coverage metrics, split('\n').length remains strictly < 80
+  f.config.gates.G4 = {
+    applicable: true,
+    checks: [{ id: 'cov', format: 'coverage', files: ['src/example.js'], lineThreshold: 80, branchThreshold: 80, command: ['cov'] }]
+  };
+  f.config.requiredReviews = ['qa-agent', 'security-agent'];
+  f.saveConfig();
+  f.write('src/example.js', 'const old = 1;\nconst value = 2;\n');
+  executeGate({
+    directory: f.run.directory,
+    gate: 'G4',
+    phase: 'after',
+    configPath: f.configPath,
+    runner: (_e, _a, options) => ({
+      status: 0,
+      stdout: JSON.stringify({
+        complete: true,
+        runId: options.env.SDD_RUN_ID,
+        scopeDigest: options.env.SDD_SCOPE_DIGEST,
+        phase: options.env.SDD_PHASE,
+        coverage: [{ file: 'src/example.js', lines: [{ line: 1, hits: 1 }, { line: 2, hits: 1 }], branches: [] }]
+      })
+    })
+  });
+  release(input);
+  const fullMd = fs.readFileSync(summaryPath, 'utf8');
+  assert.ok(fullMd.includes('Coverage Metrics (G4)'));
+  assert.ok(fullMd.split('\n').length < 80, `Expected < 80 split lines, got ${fullMd.split('\n').length}`);
+});

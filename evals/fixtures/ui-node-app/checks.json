@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "acceptance": ["AC-UI-EVAL-01"],
+  "gates": {
+    "G0": { "applicable": false, "reason": "Fixture scenario evaluates UI handler & tests" },
+    "G1": { "applicable": true, "checks": [{ "id": "syntax", "format": "exit-code", "command": ["node", "--check", "src/routes/login.js"] }] },
+    "G2": { "applicable": false, "reason": "No OpenAPI schema changes" },
+    "G3": { "applicable": false, "reason": "Offline fixture runs node tests" },
+    "G4": { "applicable": true, "checks": [{ "id": "tests", "format": "exit-code", "command": ["node", "--test", "tests/ui.test.js"] }] }
+  }
+}

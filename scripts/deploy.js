@@ -6,7 +6,34 @@ const { hash, readJson, writeJson, safePath, parseArgs, failure } = require('./l
 const { compile } = require('./sync');
 const ROOT = path.resolve(__dirname, '..');
 
-function deploy({ target, harnesses = ['opencode'], global = false }) {
+const SUPPORTED_PRESETS = ['standard', 'strict'];
+const SUPPORTED_STACKS = ['typescript', 'python', 'go', 'java', 'agnostic'];
+
+function resolveChecksTemplate(stack, preset) {
+  const templatePath = stack === 'agnostic'
+    ? path.join(ROOT, 'core/templates/checks.example.json')
+    : path.join(ROOT, 'tools/guardrails', stack, `checks.${stack}.example.json`);
+  const config = readJson(templatePath);
+  if (preset === 'strict' && config.gates?.G4?.checks) {
+    config.gates.G4.checks = config.gates.G4.checks.map(check => {
+      if (!Array.isArray(check.command) || !check.command.includes('.sdd/tools/semgrep.yaml')) return check;
+      if (check.command.includes('.sdd/tools/semgrep.strict.yaml')) return check;
+      const idx = check.command.indexOf('.sdd/tools/semgrep.yaml');
+      const command = [...check.command];
+      command.splice(idx + 1, 0, '--config', '.sdd/tools/semgrep.strict.yaml');
+      return { ...check, command };
+    });
+  }
+  return JSON.stringify(config, null, 2) + '\n';
+}
+
+function deploy(options = {}) {
+  let { target, harnesses = ['opencode'], global = false, preset, stack = null, scaffoldChecks } = options;
+  const presetExplicit = preset !== undefined;
+  preset = preset ?? 'standard';
+  if (!SUPPORTED_PRESETS.includes(preset)) throw new Error('Unsupported preset: expected standard or strict');
+  if (stack !== null && !SUPPORTED_STACKS.includes(stack)) throw new Error('Unsupported stack');
+  if (scaffoldChecks === undefined) scaffoldChecks = Boolean(stack);
   target = fs.realpathSync(target);
   const supported = ['opencode', 'claude', 'cursor', 'windsurf', 'antigravity'];
   if (harnesses.includes('all')) harnesses = supported;
@@ -19,6 +46,7 @@ function deploy({ target, harnesses = ['opencode'], global = false }) {
   const manifestPath = safePath(target, `${resourceDir}/install-manifest.json`);
   const previous = fs.existsSync(manifestPath) ? readJson(manifestPath) : { version: 1, files: {} };
   if (previous.version !== 1 || !previous.files || typeof previous.files !== 'object' || Array.isArray(previous.files)) throw new Error('Invalid install manifest');
+  const checksDest = !global && stack && scaffoldChecks ? safePath(target, '.sdd/checks.json') : null;
   const temporary = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'sdd-adapters-'));
   try {
   const adapters = path.join(temporary, 'adapters');
@@ -86,6 +114,9 @@ function deploy({ target, harnesses = ['opencode'], global = false }) {
     if (global) capabilities.reference = path.join(target, resourceDir, 'core/references/harness-support.md');
     add(`${resourceDir}/capabilities/${harness}.json`, JSON.stringify(capabilities, null, 2) + '\n');
   }
+  if (stack !== null || presetExplicit) {
+    add(`${resourceDir}/guardrail-config.json`, JSON.stringify({ version: 1, preset, stack }, null, 2) + '\n');
+  }
   for (const [relative, data] of files) {
     const file = safePath(target, relative);
     if (fs.existsSync(file)) {
@@ -101,8 +132,14 @@ function deploy({ target, harnesses = ['opencode'], global = false }) {
     fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, data);
     previous.files[relative] = hash(data);
   }
+  let checksScaffolded = null;
+  if (checksDest && !fs.existsSync(checksDest)) {
+    fs.mkdirSync(path.dirname(checksDest), { recursive: true });
+    fs.writeFileSync(checksDest, resolveChecksTemplate(stack, preset));
+    checksScaffolded = '.sdd/checks.json';
+  }
   writeJson(manifestPath, previous);
-  return { target, harnesses, files: files.size, notes: [
+  return { target, harnesses, files: files.size, preset, stack, checksScaffolded, notes: [
     'Restart OpenCode after deployment.',
     'Merge sdd.config.json explicitly when an existing OpenCode configuration was preserved.',
     'If CLAUDE.md was preserved, include .claude/SDD.md explicitly.',
@@ -114,9 +151,15 @@ function deploy({ target, harnesses = ['opencode'], global = false }) {
 }
 if (require.main === module) {
   try {
-    const a = parseArgs(process.argv.slice(2), ['target', 'harnesses', 'global']);
+    const a = parseArgs(process.argv.slice(2), ['target', 'harnesses', 'global', 'preset', 'stack']);
     if (a.global !== undefined && !['true', 'false'].includes(a.global)) throw new Error('global must be true or false');
-    console.log(JSON.stringify(deploy({ target: a.target ?? (a.global === 'true' ? os.homedir() : process.cwd()), harnesses: a.harnesses?.split(','), global: a.global === 'true' })));
+    console.log(JSON.stringify(deploy({
+      target: a.target ?? (a.global === 'true' ? os.homedir() : process.cwd()),
+      harnesses: a.harnesses?.split(','),
+      global: a.global === 'true',
+      preset: a.preset,
+      stack: a.stack === undefined ? null : a.stack
+    })));
   } catch (error) { failure(error); }
 }
 module.exports = { deploy };

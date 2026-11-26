@@ -1,13 +1,85 @@
-# Semgrep - Reglas SAST Ligeras para Gate 4
+# Semgrep - Reglas SAST Estandar y Anti-Supresion para Gate 4
 rules:
   - id: hardcoded-secret-or-key
-    patterns:
-      - pattern-either:
-          - pattern: '$KEY = "..."'
-          - pattern: 'const $KEY = "..."'
-      - metavariable-regex:
-          metavariable: $KEY
-          regex: (?i)(api_key|apikey|secret|token|password|auth_token)
+    pattern-regex: '(?i)(?:^|[\s;])(?:(?:const|let|var|final|private|public|protected|static|readonly|String)\s+)*[a-z0-9_]*(?:api_key|apikey|secret|token|password|auth_token)[a-z0-9_]*(?:\s*:\s*[a-z_][a-z0-9_<>\[\]|&., ]*|\s+[a-z_][a-z0-9_.\[\]*]*)?\s*:?=\s*(?:"[^"\r\n]+"|''[^''\r\n]+''|`(?:[^`$\r\n]|\$(?!\{))+`)(?:\s*;)?'
     message: "Posible secreto o credencial hardcodeada detectada."
+    languages: [javascript, typescript, python, go, java]
+    severity: ERROR
+
+  - id: no-eval-or-function-constructor
+    pattern-regex: '(?:^|[^\w$.])(?:(?:(?:window|globalThis|global)\.)?eval\s*\(|exec\s*\(|new\s+(?:(?:window|globalThis|global)\.)?Function\s*\()'
+    message: "Uso de eval(), exec() o new Function() prohibido por ejecucion dinamica insegura."
     languages: [javascript, typescript, python]
+    severity: ERROR
+
+  - id: no-dangerously-set-inner-html
+    pattern-regex: '\bdangerouslySetInnerHTML\b'
+    message: "Uso de dangerouslySetInnerHTML prohibido por riesgo de XSS."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: no-child-process-shell-true
+    pattern-regex: '(?s)\b(?:exec|execSync|spawn|spawnSync|execFile|execFileSync)\s*\((?:[^;()]|\((?:[^;()]|\([^;()]*\))*\)){0,400}?\bshell\s*:\s*true\b|\bsubprocess\.\w+\s*\((?:[^;()]|\((?:[^;()]|\([^;()]*\))*\)){0,400}?\bshell\s*=\s*True\b'
+    message: "Invocacion de subproceso con shell=true/True prohibida por riesgo de command injection."
+    languages: [javascript, typescript, python]
+    severity: ERROR
+
+  - id: no-sql-string-concatenation
+    pattern-regex: '(?i)(?:(?:"|''|`)\s*(?:SELECT\b[^"''`\n]*\bFROM|INSERT\b[^"''`\n]*\bINTO|UPDATE\b[^"''`\n]*\bSET|DELETE\b[^"''`\n]*\bFROM)\b[^"''`\n]*(?:"|''|`)\s*(?:\+\s*[a-z_]|%\s*[a-z_(]|\.format\s*\()|`[^`\n]*\b(?:SELECT\b[^`\n]*\bFROM|INSERT\b[^`\n]*\bINTO|UPDATE\b[^`\n]*\bSET|DELETE\b[^`\n]*\bFROM)\b[^`\n]*\$\{|f(?:"|'')[^"''\n]*\b(?:SELECT\b[^"''\n]*\bFROM|INSERT\b[^"''\n]*\bINTO|UPDATE\b[^"''\n]*\bSET|DELETE\b[^"''\n]*\bFROM)\b[^"''\n]*\{|(?:fmt\.Sprintf|String\.format)\s*\(\s*"[^"\n]*\b(?:SELECT\b[^"\n]*\bFROM|INSERT\b[^"\n]*\bINTO|UPDATE\b[^"\n]*\bSET|DELETE\b[^"\n]*\bFROM)\b)'
+    message: "Construccion de consulta SQL mediante concatenacion o interpolacion prohibida; use consultas parametrizadas."
+    languages: [javascript, typescript, python, go, java]
+    severity: ERROR
+
+  - id: no-ts-ignore-comment
+    pattern-regex: '(?:(?://|/\*+)|(?:^|\r?\n)\s*\*)\s*@ts-ignore\b'
+    message: "Supresion @ts-ignore prohibida; corrija los tipos o use @ts-expect-error justificado si aplica."
+    languages: [typescript, javascript]
+    severity: ERROR
+
+  - id: no-ts-nocheck-comment
+    pattern-regex: '(?:(?://|/\*+)|(?:^|\r?\n)\s*\*)\s*@ts-nocheck\b'
+    message: "Supresion @ts-nocheck prohibida en archivos TypeScript/JavaScript."
+    languages: [typescript, javascript]
+    severity: ERROR
+
+  - id: no-eslint-disable-comment
+    pattern-regex: '(?:(?://|/\*+)|(?:^|\r?\n)\s*\*)\s*eslint-disable(?:-next-line|-line)?\b'
+    message: "Supresion eslint-disable prohibida; resuelva la regla de lint en lugar de deshabilitarla."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: no-biome-ignore-comment
+    pattern-regex: '(?:(?://|/\*+)|(?:^|\r?\n)\s*\*)\s*biome-ignore\b'
+    message: "Supresion biome-ignore prohibida; corrija la regla de Biome en el codigo."
+    languages: [javascript, typescript]
+    severity: ERROR
+
+  - id: no-focused-or-skipped-tests
+    pattern-regex: '\b(?:describe|it|test|context|suite)\.(?:only|skip)\s*\(|@pytest\.mark\.skip\b|\bt\.Skip(?:Now)?\s*\(|@Disabled\b'
+    message: "Pruebas enfocadas (.only) o saltadas (.skip/@pytest.mark.skip/t.Skip/@Disabled) prohibidas en el gate."
+    languages: [javascript, typescript, python, go, java]
+    severity: ERROR
+
+  - id: no-python-type-ignore
+    pattern-regex: '#\s*type:\s*ignore\b'
+    message: "Supresion # type: ignore prohibida en Python; corrija la anotacion de tipos."
+    languages: [python]
+    severity: ERROR
+
+  - id: no-python-noqa
+    pattern-regex: '#\s*noqa\b'
+    message: "Supresion # noqa prohibida en Python; corrija el hallazgo de Ruff."
+    languages: [python]
+    severity: ERROR
+
+  - id: no-go-nolint
+    pattern-regex: '//\s*nolint\b'
+    message: "Directiva //nolint prohibida en Go; resuelva el hallazgo del linter."
+    languages: [go]
+    severity: ERROR
+
+  - id: no-java-suppress-warnings-all
+    pattern-regex: '@SuppressWarnings\s*\(\s*\{?\s*"all"\s*\}?\s*\)'
+    message: 'Anotacion @SuppressWarnings("all") prohibida en Java.'
+    languages: [java]
     severity: ERROR

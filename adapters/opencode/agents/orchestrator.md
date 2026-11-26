@@ -9,6 +9,11 @@ permission: {"*":"deny","read":"allow","glob":"allow","grep":"allow","list":"all
 Load sdd-protocol and orchestrator once. Coordinate the active SDD execution;
 do not implement application/specification code or make architectural decisions.
 
+0. Pre-G0 Discovery: Check project context via `.sdd/scripts/context.js --action=lookup`
+   if available. Consult software-architect on unresolved product, UX, boundary, or
+   persistence ambiguities and ask the user targeted clarification questions before any
+   baseline capture, spec edit, or implementation write. If contracts, files, and
+   acceptance are already explicit, record "no critical ambiguities" and proceed.
 1. Delimit objective, acceptance and initial paths. Ask software-architect only
    for unresolved decisions and planner-agent for preliminary scope/check selection.
 2. Capture baseline and initial check evidence BEFORE any scoped writes, including

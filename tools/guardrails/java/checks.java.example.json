@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "acceptance": ["AC-01"],
+  "requiredReviews": ["qa-agent", "security-agent"],
+  "gates": {
+    "G0": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "spec-lint",
+          "format": "exit-code",
+          "command": ["spectral", "lint", "--ruleset", ".sdd/tools/spectral.yaml", "spec/openapi.yaml"]
+        }
+      ]
+    },
+    "G1": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "compile",
+          "format": "exit-code",
+          "command": ["./mvnw", "-B", "test-compile"]
+        },
+        {
+          "id": "checkstyle",
+          "format": "exit-code",
+          "command": ["./mvnw", "-B", "checkstyle:check", "-Dcheckstyle.config.location=.sdd/tools/guardrails/java/checkstyle.guardrails.xml"]
+        }
+      ]
+    },
+    "G2": {
+      "applicable": false,
+      "reason": "Replace with Schemathesis contract tests when external API contracts change."
+    },
+    "G3": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "integration",
+          "format": "exit-code",
+          "command": ["./mvnw", "-B", "verify", "-DskipUnitTests=true"]
+        }
+      ]
+    },
+    "G4": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "tests-jacoco",
+          "format": "exit-code",
+          "command": ["./mvnw", "-B", "test", "jacoco:report", "jacoco:check"]
+        },
+        {
+          "id": "security",
+          "format": "json",
+          "command": ["node", ".sdd/scripts/check.js", "--kind=semgrep", "--", "semgrep", "scan", "--json", "--config", ".sdd/tools/semgrep.yaml", "src"]
+        }
+      ]
+    }
+  }
+}

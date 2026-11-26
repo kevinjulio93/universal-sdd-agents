@@ -29,15 +29,37 @@ using normal user-approved filesystem tooling when no longer needed.
 ## Sessions
 
 ```bash
-node .sdd/scripts/sessions.js --run=/absolute/sdd-run-... --harness=opencode --parent=actual-parent-id --role=frontend-agent --slot=ui
+node .sdd/scripts/sessions.js --run=/absolute/sdd-run-... --harness=opencode --parent=actual-parent-id --role=frontend-agent --slot=ui [--worktree=/absolute/sdd-run-.../worktrees/ui]
 ```
 
 If `action` is `spawn`, launch the named role via the native harness. Register the
-ID actually returned using the same arguments plus `--id=actual-child-id`.
+ID actually returned using the same arguments plus `--id=actual-child-id` (and
+optional `--worktree=...` inside `<run>/worktrees/`).
 Next lookup returns `action: resume` and OpenCode `task_id`; pass it to the Task
 tool, including for a different task owned by the same slot. Claude returns
 `recipient` for SendMessage. If unavailable/expired, explicitly replace with
 `--id=new-actual-id --replace-reason=...`. The helper does not invoke harness APIs.
+
+## Hybrid workspaces
+
+Use `.sdd/scripts/workspace.js` after `.sdd/scripts/baseline.js` capture to isolate
+parallel writer slots without modifying the user's current branch or creating commits:
+
+```bash
+node .sdd/scripts/workspace.js --action=resolve-mode --run=/absolute/sdd-run-... --isolation=auto
+node .sdd/scripts/workspace.js --action=check-disjoint --run=/absolute/sdd-run-... --slots='{"be":["src/api.ts"],"ui":["src/ui.tsx"]}'
+node .sdd/scripts/workspace.js --action=create --run=/absolute/sdd-run-... --harness=opencode --parent=actual-parent-id --role=frontend-agent --slot=ui --files=src/ui.tsx --isolation=auto
+node .sdd/scripts/workspace.js --action=verify-scope --run=/absolute/sdd-run-... --slot=ui
+node .sdd/scripts/workspace.js --action=reconcile --run=/absolute/sdd-run-... --order=be,ui --dry-run=false
+node .sdd/scripts/workspace.js --action=cleanup --run=/absolute/sdd-run-...
+```
+
+- `auto` selects `worktree` (detached `git worktree` under `<run>/worktrees/<slot>`)
+  when inside a Git work tree with a valid `HEAD` commit, or `disjoint` otherwise.
+- `reconcile` verifies scope on every slot, rejects post-baseline root mutations or
+  overlapping hunk conflicts with `status: "CONFLICT"` (without mutating root), and
+  applies reconciled deltas to the baseline root before unified `G2`–`G4` gates.
+- `cleanup` removes only SDD worktrees under `<run>/worktrees/` (`--slot=...` optional).
 
 ## Configure checks
 
@@ -69,6 +91,19 @@ Repeat for applicable G0–G4; after evidence for explicit NOT_APPLICABLE gates 
 also required. Each result includes baseline paths for the review handoff. A later
 source/config change invalidates old evidence. The wrappers in scripts/gates accept
 the same named options; the former positional defaults are intentionally removed.
+
+## Fast feedback (verify)
+
+Verified writers (or orchestrator fast-loop fallback, max 3 retries) may run a bounded
+subset of configured `.sdd/checks.json` checks during implementation without touching
+formal `G*.before.json` / `G*.after.json` artifacts:
+
+```bash
+node .sdd/scripts/verify.js --run=/absolute/sdd-run-... --slot=ui --config=.sdd/checks.json --gates=G1 [--worktree=/absolute/sdd-run-.../worktrees/ui] --max-diagnostics=25
+```
+
+Writes only `<run>/evidence/verify.<slot>.json`. Rejects unregistered/reader slots,
+mismatched `--worktree`, unknown check IDs, and `G5`. Never replaces `gate.js`.
 
 For diagnostics, examples of check argv:
 

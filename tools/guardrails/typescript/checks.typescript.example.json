@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "acceptance": ["AC-01"],
+  "requiredReviews": ["qa-agent", "security-agent"],
+  "gates": {
+    "G0": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "spec-lint",
+          "format": "exit-code",
+          "command": ["npx", "--no-install", "spectral", "lint", "--ruleset", ".sdd/tools/spectral.yaml", "spec/openapi.yaml"]
+        }
+      ]
+    },
+    "G1": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "typecheck",
+          "format": "exit-code",
+          "command": ["npx", "--no-install", "tsc", "--noEmit"]
+        },
+        {
+          "id": "biome",
+          "format": "exit-code",
+          "command": ["npx", "--no-install", "biome", "check", "--config-path", ".sdd/tools/guardrails/typescript/biome.guardrails.json", "src"]
+        }
+      ]
+    },
+    "G2": {
+      "applicable": false,
+      "reason": "Replace with Schemathesis or contract tests when external API contracts change."
+    },
+    "G3": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "integration",
+          "format": "exit-code",
+          "command": ["npm", "run", "test:integration"]
+        }
+      ]
+    },
+    "G4": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "coverage",
+          "format": "coverage",
+          "lineThreshold": 80,
+          "branchThreshold": 80,
+          "files": ["src/index.ts"],
+          "command": ["node", ".sdd/scripts/check.js", "--kind=lcov", "--", "npm", "test", "--", "--coverage"]
+        },
+        {
+          "id": "security",
+          "format": "json",
+          "command": ["node", ".sdd/scripts/check.js", "--kind=semgrep", "--", "semgrep", "scan", "--json", "--config", ".sdd/tools/semgrep.yaml", "src"]
+        }
+      ]
+    }
+  }
+}

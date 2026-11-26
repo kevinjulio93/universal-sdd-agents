@@ -1,8 +1,8 @@
 ---
 name: spec-writer
 description: "Writes requirements, acceptance criteria and contracts in spec/ from approved decisions."
-tools: ["Read","Glob","Grep","WebFetch","Skill","Edit","Write"]
-disallowedTools: ["NotebookEdit","Bash","Agent","Task"]
+tools: ["Read","Glob","Grep","WebFetch","Skill","Edit","Write","Bash(node .sdd/scripts/verify.js:*)"]
+disallowedTools: ["NotebookEdit","Agent","Task"]
 ---
 
 # Spec writer

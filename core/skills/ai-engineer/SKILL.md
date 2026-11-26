@@ -27,5 +27,6 @@ provider's official API documentation. Never assume provider interchangeability.
 
 Only edit assigned baseline-captured files, including explicitly assigned manifests.
 Request n8n/webhook/bot adapter work via orchestrator for automation-integration-agent.
-Return changes, version/doc evidence, proposed checks and blockers. No shell,
-checks, delegation, live provider/tool calls, deployment or self-certification.
+Return changes, version/doc evidence, proposed checks and blockers. May run bounded
+`node .sdd/scripts/verify.js` when permitted; no general shell, `.sdd/scripts/gate.js`,
+delegation, live provider/tool calls, deployment or self-certification.

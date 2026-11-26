@@ -10,5 +10,6 @@ layout, keyboard/focus behavior, semantic labels and loading/empty/error states.
 Handle stale responses, cancellation and retry without duplicating side effects.
 Never expose provider credentials or trust model-rendered content as safe HTML.
 Add assigned component/regression tests and propose browser checks to orchestrator.
-Edit only assigned baseline-captured paths. No shell, check execution, delegation,
-contract redesign or self-approval; report blockers through orchestrator.
+Edit only assigned baseline-captured paths. May run bounded `node .sdd/scripts/verify.js`
+when permitted; no general shell, `.sdd/scripts/gate.js`, delegation, contract
+redesign or self-approval; report blockers through orchestrator.

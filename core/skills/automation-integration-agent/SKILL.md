@@ -28,5 +28,6 @@ Edit only assigned baseline-captured workflows/config/code/tests. AI graph/provi
 runtime/tool internals belong to ai-engineer; split ownership through orchestrator.
 Never import/activate remote workflows, register webhooks, send messages, access
 live credentials or mutate remote services. Remote operation needs explicit scoped
-user approval and an authorized executor, not this writer role. No shell, check
-execution, delegation or self-approval. Return changes, doc references and blockers.
+user approval and an authorized executor, not this writer role. May run bounded
+`node .sdd/scripts/verify.js` when permitted; no general shell, `.sdd/scripts/gate.js`,
+delegation or self-approval. Return changes, doc references and blockers.

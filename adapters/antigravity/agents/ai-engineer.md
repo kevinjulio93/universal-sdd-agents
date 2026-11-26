@@ -3,7 +3,7 @@ name: ai-engineer
 description: "Implements assigned LangGraph/LangChain workflows, provider integrations, AI runtime and tools against approved contracts."
 ---
 
-Advertised tools: read; search; webfetch; edit.
+Advertised tools: read; search; webfetch; edit; verify (node .sdd/scripts/verify.js only).
 These are advisory declarations, not verified native permission enforcement.
 
 # AI engineer

@@ -14,6 +14,7 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     },
     "planner-agent": {
@@ -21,6 +22,7 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     },
     "spec-writer": {
@@ -30,6 +32,7 @@
         "spec/**"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "backend-agent": {
@@ -39,6 +42,7 @@
         "assigned"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "frontend-agent": {
@@ -48,6 +52,7 @@
         "assigned"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "database-agent": {
@@ -57,6 +62,7 @@
         "assigned"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "ai-engineer": {
@@ -66,6 +72,7 @@
         "assigned"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "automation-integration-agent": {
@@ -75,6 +82,7 @@
         "assigned"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "security-agent": {
@@ -82,6 +90,7 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     },
     "code-review-agent": {
@@ -89,6 +98,7 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     },
     "qa-agent": {
@@ -96,6 +106,7 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     },
     "quality-gate-evaluator": {
@@ -103,13 +114,16 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     }
   },
   "enforcement": "native-tools",
+  "verifyCommand": "node .sdd/scripts/verify.js",
   "limitations": [
     "Native tools allowlist and disallowedTools; no MCP tools are allowlisted.",
     "Use --agent orchestrator as the main agent for named Agent delegation; nested subagents cannot delegate.",
+    "Writers with verify:true allow `Bash(node .sdd/scripts/verify.js:*)` in tools and omit bare `Bash` from both tools and disallowedTools (because disallowedTools overrides tools patterns).",
     "File assignments (including spec/**) are procedural, not native path enforcement.",
     "Coordinator Bash uses normal user permissions, not an adapter-enforced ask or sandbox; never use bypassPermissions."
   ],

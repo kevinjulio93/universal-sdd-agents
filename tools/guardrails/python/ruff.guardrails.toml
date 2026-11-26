@@ -1,0 +1,5 @@
+[lint]
+select = ["E", "F", "B", "S", "UP", "I", "ARG", "SIM"]
+
+[lint.per-file-ignores]
+"tests/**/*.py" = ["S101"]

@@ -1,0 +1,14 @@
+linters:
+  disable-all: true
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - gosec
+    - unused
+    - ineffassign
+    - revive
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

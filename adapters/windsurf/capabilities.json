@@ -14,6 +14,7 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     },
     "planner-agent": {
@@ -21,6 +22,7 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     },
     "spec-writer": {
@@ -30,6 +32,7 @@
         "spec/**"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "backend-agent": {
@@ -39,6 +42,7 @@
         "assigned"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "frontend-agent": {
@@ -48,6 +52,7 @@
         "assigned"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "database-agent": {
@@ -57,6 +62,7 @@
         "assigned"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "ai-engineer": {
@@ -66,6 +72,7 @@
         "assigned"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "automation-integration-agent": {
@@ -75,6 +82,7 @@
         "assigned"
       ],
       "shell": false,
+      "verify": true,
       "delegate": false
     },
     "security-agent": {
@@ -82,6 +90,7 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     },
     "code-review-agent": {
@@ -89,6 +98,7 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     },
     "qa-agent": {
@@ -96,6 +106,7 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     },
     "quality-gate-evaluator": {
@@ -103,12 +114,15 @@
       "kind": "reader",
       "write": [],
       "shell": false,
+      "verify": false,
       "delegate": false
     }
   },
   "enforcement": "advisory",
+  "verifyCommand": "node .sdd/scripts/verify.js",
   "limitations": [
     "Generated rules are advisory; no per-role tool denial or file sandbox is enforced.",
+    "Bounded verify execution (`node .sdd/scripts/verify.js`) is procedural/advisory and falls back to the orchestrator fast-loop when subagent execution is unavailable.",
     "Durable subagent resume and global rule discovery are not assumed; explicitly import global rules."
   ],
   "reference": ".sdd/core/references/harness-support.md"

@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "acceptance": ["AC-UI-01"],
+  "requiredReviews": ["qa-agent"],
+  "gates": {
+    "G0": {
+      "applicable": true,
+      "checks": [
+        { "id": "spec", "format": "exit-code", "command": ["npm", "run", "check:spec"] }
+      ]
+    },
+    "G1": {
+      "applicable": true,
+      "checks": [
+        { "id": "static", "format": "exit-code", "command": ["npm", "run", "check:static"] }
+      ]
+    },
+    "G2": {
+      "applicable": false,
+      "reason": "Example UI configuration does not alter external contracts; enable if API or schema contracts change."
+    },
+    "G3": {
+      "applicable": true,
+      "checks": [
+        {
+          "id": "ui-verify",
+          "format": "json",
+          "command": [
+            "node",
+            ".sdd/scripts/check.js",
+            "--kind=diagnostics",
+            "--",
+            "node",
+            ".sdd/scripts/ui-check.js",
+            "--base-url=http://127.0.0.1:3000",
+            "--mode=verify",
+            "--feature-map=.sdd/feature-map.json"
+          ]
+        }
+      ]
+    },
+    "G4": {
+      "applicable": true,
+      "checks": [
+        { "id": "tests", "format": "exit-code", "command": ["npm", "test"] }
+      ]
+    }
+  }
+}

@@ -1,8 +1,8 @@
 ---
 name: backend-agent
 description: "Implements assigned backend code and associated tests against approved contracts."
-tools: ["Read","Glob","Grep","WebFetch","Skill","Edit","Write"]
-disallowedTools: ["NotebookEdit","Bash","Agent","Task"]
+tools: ["Read","Glob","Grep","WebFetch","Skill","Edit","Write","Bash(node .sdd/scripts/verify.js:*)"]
+disallowedTools: ["NotebookEdit","Agent","Task"]
 ---
 
 # Backend agent

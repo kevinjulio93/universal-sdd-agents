@@ -1,7 +1,7 @@
 ---
 description: "Writes requirements, acceptance criteria and contracts in spec/ from approved decisions."
 mode: "subagent"
-permission: {"*":"deny","read":"allow","glob":"allow","grep":"allow","list":"allow","skill":"allow","webfetch":"allow","external_directory":"ask","edit":{"*":"deny","spec/**":"allow"}}
+permission: {"*":"deny","read":"allow","glob":"allow","grep":"allow","list":"allow","skill":"allow","webfetch":"allow","external_directory":"ask","edit":{"*":"deny","spec/**":"allow"},"bash":{"*":"deny","node .sdd/scripts/verify.js *":"allow"}}
 ---
 
 # Spec writer

@@ -1,7 +1,7 @@
 ---
 description: "Implements assigned LangGraph/LangChain workflows, provider integrations, AI runtime and tools against approved contracts."
 mode: "subagent"
-permission: {"*":"deny","read":"allow","glob":"allow","grep":"allow","list":"allow","skill":"allow","webfetch":"allow","external_directory":"ask","edit":"allow"}
+permission: {"*":"deny","read":"allow","glob":"allow","grep":"allow","list":"allow","skill":"allow","webfetch":"allow","external_directory":"ask","edit":"allow","bash":{"*":"deny","node .sdd/scripts/verify.js *":"allow"}}
 ---
 
 # AI engineer

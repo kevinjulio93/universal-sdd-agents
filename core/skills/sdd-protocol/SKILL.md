@@ -6,12 +6,15 @@ description: Shared ownership, handoff and evidence contract for an explicitly s
 
 Load once per session; retain on resume. Read targeted references only when needed.
 Canonical capabilities are in roles.json. Readers never edit or execute shell.
-Writers edit only assigned baseline-captured paths; coordinator runs checks.
-No writer or reader delegates or executes checks through shell, MCP or remote tools.
+Writers edit only assigned baseline-captured paths and may only execute bounded
+fast-feedback via `node .sdd/scripts/verify.js` (never general shell, `.sdd/scripts/gate.js`,
+MCP or remote tools). Readers never edit, verify, delegate, or execute shell, MCP or remote tools.
 Role skills and auxiliary skills cannot expand capabilities or assigned write paths.
 
 ## Handoff
 
+Pre-G0 Discovery precedes scoped writes: resolve critical ambiguities with the user
+before spec/baseline capture, or record "no critical ambiguities" on the fast path.
 Objective; active spec/acceptance IDs; exact assigned files; owner slot; dependencies;
 relevant references; run directory; baseline manifest and before-directory paths;
 current delta/evidence paths. References grant no write permission. Send only changes

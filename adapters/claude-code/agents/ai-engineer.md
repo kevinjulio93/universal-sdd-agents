@@ -1,8 +1,8 @@
 ---
 name: ai-engineer
 description: "Implements assigned LangGraph/LangChain workflows, provider integrations, AI runtime and tools against approved contracts."
-tools: ["Read","Glob","Grep","WebFetch","Skill","Edit","Write"]
-disallowedTools: ["NotebookEdit","Bash","Agent","Task"]
+tools: ["Read","Glob","Grep","WebFetch","Skill","Edit","Write","Bash(node .sdd/scripts/verify.js:*)"]
+disallowedTools: ["NotebookEdit","Agent","Task"]
 ---
 
 # AI engineer

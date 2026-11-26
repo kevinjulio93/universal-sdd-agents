@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "acceptance": ["AC-EVAL-01"],
+  "gates": {
+    "G0": { "applicable": false, "reason": "Fixture scenario evaluates implementation & static checks" },
+    "G1": { "applicable": true, "checks": [{ "id": "syntax", "format": "exit-code", "command": ["node", "--check", "src/api.js"] }] },
+    "G2": { "applicable": false, "reason": "No external API contract changes in fixture" },
+    "G3": { "applicable": false, "reason": "Covered by unit tests in G4" },
+    "G4": { "applicable": true, "checks": [{ "id": "tests", "format": "exit-code", "command": ["node", "--test", "tests/app.test.js"] }] }
+  }
+}

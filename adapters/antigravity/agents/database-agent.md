@@ -3,7 +3,7 @@ name: database-agent
 description: "Implements assigned schemas, migrations and database tests against approved contracts."
 ---
 
-Advertised tools: read; search; webfetch; edit.
+Advertised tools: read; search; webfetch; edit; verify (node .sdd/scripts/verify.js only).
 These are advisory declarations, not verified native permission enforcement.
 
 # Database agent

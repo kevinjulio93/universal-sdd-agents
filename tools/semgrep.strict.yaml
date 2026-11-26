@@ -1,0 +1,25 @@
+# Semgrep - Reglas Strict Opt-In para Gate 4
+rules:
+  - id: strict-no-react-use-effect
+    pattern-regex: '(?<!function\s)\b(?:React\.)?useEffect\s*\('
+    message: "Evite useEffect/React.useEffect salvo sincronizacion externa justificada; prefiera estado derivado, handlers o query hooks."
+    languages: [javascript, typescript]
+    severity: WARNING
+
+  - id: strict-no-unsafe-ts-cast
+    pattern-regex: '\bas\s+(?:any|unknown\s+as)\b'
+    message: "Cast inseguro (as any / as unknown as) prohibido en modo estricto; use type guards o narrowing seguro."
+    languages: [typescript]
+    severity: ERROR
+
+  - id: strict-no-narrative-step-comment
+    pattern-regex: '(?i)(?:(?://|/\*+|#)|(?:^|\r?\n)\s*\*)\s*(?:step\s+\d+\s*:|initialize\s+variables\b|declare\s+variables\b|define\s+constants\b)'
+    message: "Comentario narrativo obvio prohibido en modo estricto; documente solo el por que no trivial."
+    languages: [javascript, typescript, python, go, java]
+    severity: WARNING
+
+  - id: strict-no-empty-catch
+    pattern-regex: '(?s)\bcatch\s*(?:\([^)]*\))?\s*\{\s*\}|\bexcept\b[^:\n]*:\s*(?:#[^\n]*)?(?:\r?\n\s*|\s+)(?:pass\b|\.\.\.(?=\s*(?:\r?\n|$)))'
+    message: "Bloque catch/except vacio prohibido; maneje, registre o propague el error explicitamente."
+    languages: [javascript, typescript, python, go, java]
+    severity: ERROR

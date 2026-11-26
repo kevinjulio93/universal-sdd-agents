@@ -1,7 +1,12 @@
 # TypeScript / Node.js Stack Directives
-- **Linter & Formatter**: Biome / ESLint + Prettier
-- **Static Typecheck**: `tsc --noEmit` obligatorio en Gate 1 y Gate 4
+- **Linter & Formatter**: Biome / ESLint + Prettier (preset: `.sdd/tools/guardrails/typescript/biome.guardrails.json`)
+- **Static Typecheck**: `tsc --noEmit` obligatorio en Gate 1 y Gate 4 (preset: `.sdd/tools/guardrails/typescript/tsconfig.strict.json`)
 - **Testing Engine**: Vitest / Jest con `--coverage` (LCOV)
 - **SonarQube Coverage**: Ingestión en `coverage/lcov.info` para exactitud de líneas y ramas (G4/G5)
 - **Contract Engine**: Schemathesis / Prism contra endpoints Fastify / Express / NestJS / Next.js
+- **SAST & Guardrails**: `.sdd/tools/semgrep.yaml` (estándar) y `.sdd/tools/semgrep.strict.yaml` (opt-in estricto); plantilla `.sdd/tools/guardrails/typescript/checks.typescript.example.json`
+- **Boundary Rules**:
+  - Prohibido `@ts-ignore`, `@ts-nocheck`, `eslint-disable` y `biome-ignore`.
+  - Prohibido `eval()`, `new Function()`, `dangerouslySetInnerHTML`, `child_process` con `shell: true`, SQL concatenado y `.only`/`.skip` en tests.
+  - En modo estricto: evitar `as any`, `as unknown as`, `catch {}` vacío y `useEffect` innecesarios.
 - **Package Manager**: pnpm / npm / yarn

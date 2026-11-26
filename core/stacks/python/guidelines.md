@@ -1,7 +1,12 @@
 # Python Stack Directives
-- **Linter & Formatter**: Ruff (`ruff check` + `ruff format`)
-- **Static Typecheck**: Mypy / Pyright obligatorio en Gate 1 y Gate 4
+- **Linter & Formatter**: Ruff (`ruff check` + `ruff format`, preset: `.sdd/tools/guardrails/python/ruff.guardrails.toml`)
+- **Static Typecheck**: Mypy / Pyright obligatorio en Gate 1 y Gate 4 (preset: `.sdd/tools/guardrails/python/mypy.strict.ini`)
 - **Testing Engine**: Pytest con `pytest-cov`
 - **SonarQube Coverage**: Ingestión en `coverage.xml` (formato Cobertura) para Gate 4 y Gate 5
 - **Contract Engine**: Schemathesis contra endpoints FastAPI / Django / Flask
+- **SAST & Guardrails**: `.sdd/tools/semgrep.yaml` (estándar) y `.sdd/tools/semgrep.strict.yaml` (opt-in estricto); plantilla `.sdd/tools/guardrails/python/checks.python.example.json`
+- **Boundary Rules**:
+  - Prohibido `# type: ignore`, `# noqa` y `@pytest.mark.skip`.
+  - Prohibido `eval()`, `exec()`, `subprocess.*(..., shell=True)`, SQL interpolado/concatenado y secretos hardcodeados.
+  - En modo estricto: prohibido `except: pass` silencioso y comentarios narrativos de pasos obvios.
 - **Environment & Tooling**: uv / poetry / pipx
